@@ -13,27 +13,12 @@ The long answer: The `FileLogger` class does re-throw an `IOException` when it i
 2. Failing silently can be a cause of many problems. In my opinion, logging frameworks should be designed to communicate with the developer, give them information and not hide it from them.
 
 ## How to surpress exceptions?
-One could simply write an extension class for any given logger which fails silently. Here's an example for the `FileLogger`:
+The easiest way would be to use the `SilentLoggerWrapper`-class. The constructor takes a `Logger`-object as argument. This wrapper will provide all basic logging functionality without throwing any Exceptions.
 ```C#
-public class SilentFileLogger : FileLogger
-{
-    public SilentFileLogger(string path) : base(path, Encoding.UTF8){}
-    public SilentFileLogger(string path, Encoding encoding) : base(path, encoding){}
-		
-    protected override void Write(string message, LogLevel level)
-    {
-        try
-        {
-            base.Write(message, level);
-        }
-        catch (IOException)
-        {
-            //Don't do anything
-        }
-    }
-}
+SilentLoggingWrapper wrapper = new SilentLoggingWrapper(new MyLogger());
+wrapper.Info("Logger created");      //Will either log or fail silently
+wrapper.MyPublicMethod("Something"); //Will not compile as MyLogger will be treated as a Logger
 ```
-Note that the `SilentFileLogger` does only suppress `IOException`s. All others are thrown normally.
 
 ## Why is there no parameter to change Exception behaviour?
 [Microsofts Guidelines for Exceptions](https://msdn.microsoft.com/en-us/library/ms229030(v=vs.110).aspx) state that:
@@ -45,25 +30,10 @@ I believe using `FileLogger` and `SilentFileLogger` respectively, this behaviour
 
 ## How to disable logging in production code?
 
-The easiest way would be to use preprocessor directives in another extension class:
-```C#
-public class DebugFileLogger : FileLogger
-{
-    public DebugFileLogger(string path) : base(path, Encoding.UTF8){}
-    public DebugFileLogger(string path, Encoding encoding) : base(path, encoding){}
-
-    #if DEBUG
-    protected override void Write(string message, LogLevel level)
-    {
-        base.Write(message, level);
-    }
-    #else
-    protected override void Write(string message, LogLevel level)
-    {
-        //Do nothing
-    }
-    #endif
-}
+The `ConditionalLoggingWrapper`-class defines a property `bool WriteLog`. If this property is `false`, no underlying method will be called.
+```csharp
+ConditionalLoggingWrapper wrapper = new ConditionalLoggingWrapper(new MyLogger());
+wrapper.Info("Logger created");   //Will be written to log
+wrapper.WriteLog = false;         //Disable logging
+wrapper.Info("Logging disabled"); //Will not call MyLogger.Info. No log will be written
 ```
-
-Since a Debug-build will have DEBUG set, it'll simply write as usual. Otherwise, `DebugFileLogger.Write()` will override `FileLogger.Write()` with an empty body and therefore not log anything.
