@@ -26,12 +26,12 @@ wrapper.MyPublicMethod("Something"); //Will not compile as MyLogger will be trea
 > ✗ DO NOT have public members that can either throw or not based on some option.
 
 While of course a logger is different than other pieces of software, there is some truth in that. Developers should rely that their catch-block is always executed when an operation fails, or that an operation never throws an exception if it does not succeed.  
-I believe using `FileLogger` and `SilentFileLogger` respectively, this behaviour is much more predictable than having a `throwOnError` option, which can be modified in various places.
+By default, only the `ConditionalLoggingWrapper`-class has such a property to disable logging and enabling it again.
 
 ## How to disable logging in production code?
 
 The `ConditionalLoggingWrapper`-class defines a property `bool WriteLog`. If this property is `false`, no underlying method will be called.
-```csharp
+``` csharp
 ConditionalLoggingWrapper wrapper = new ConditionalLoggingWrapper(new MyLogger());
 wrapper.Info("Logger created");   //Will be written to log
 wrapper.WriteLog = false;         //Disable logging
